@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                      String    @id @default(uuid())
+  email                   String    @unique
+  passwordHash            String
+  hederaAccountId         String?
+  hederaPrivateKey        String?   // Encrypted
+  youtubeChannelId        String?   @unique
+  youtubeChannelName      String?
+  youtubeAccessToken      String?   @db.Text
+  youtubeRefreshToken     String?   @db.Text
+  youtubeTokenExpiresAt   DateTime?
+  revenueSplitCreator     Int       @default(70)
+  revenueSplitClipper     Int       @default(25)
+  revenueSplitPlatform    Int       @default(5)
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  streams                 Stream[]
+  detections              Detection[]
+  claims                  Claim[]
+
+  @@map("users")
+}
+
+model Stream {
+  id                String    @id @default(uuid())
+  userId            String
+  youtubeVideoId    String    @unique
+  title             String?   @db.Text
+  thumbnailUrl      String?   @db.Text
+  startedAt         DateTime
+  endedAt           DateTime?
+  status            String    // 'live', 'ended'
+  hederaTopicId     String?
+  totalFingerprints Int       @default(0)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fingerprints      Fingerprint[]
+  detections        Detection[]
+
+  @@index([userId])
+  @@index([youtubeVideoId])
+  @@index([status])
+  @@map("streams")
+}
+
+model Fingerprint {
+  id                    String   @id @default(uuid())
+  streamId              String
+  timestampOffset       Int      // Seconds from stream start
+  audioHash             String   @db.Text
+  visualHash            String   @db.Text
+  combinedHash          String   @db.Text
+  hederaMessageId       String?
+  hederaSequenceNumber  BigInt?
+  createdAt             DateTime @default(now())
+
+  stream                Stream      @relation(fields: [streamId], references: [id], onDelete: Cascade)
+  detections            Detection[]
+
+  @@index([streamId])
+  @@index([combinedHash])
+  @@map("fingerprints")
+}
+
+model Detection {
+  id                     String    @id @default(uuid())
+  streamId               String
+  userId                 String
+  youtubeShortsId        String    @unique
+  youtubeShortsUrl       String    @db.Text
+  clipperChannelName     String?
+  clipperChannelId       String?
+  matchConfidence        Decimal   @db.Decimal(5, 2)
+  matchedFingerprintId   String?
+  viewsCount             Int       @default(0)
+  estimatedRevenue       Decimal   @default(0) @db.Decimal(10, 2)
+  thumbnailUrl           String?   @db.Text
+  status                 String    @default("pending") // 'pending', 'claimed', 'ignored', 'resolved'
+  detectedAt             DateTime  @default(now())
+
+  stream                 Stream       @relation(fields: [streamId], references: [id], onDelete: Cascade)
+  user                   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  matchedFingerprint     Fingerprint? @relation(fields: [matchedFingerprintId], references: [id])
+  claim                  Claim?
+
+  @@index([streamId])
+  @@index([userId])
+  @@index([status])
+  @@map("detections")
+}
+
+model Claim {
+  id                   String    @id @default(uuid())
+  detectionId          String    @unique
+  userId               String
+  smartContractId      String?
+  status               String    @default("pending") // 'pending', 'accepted', 'disputed', 'resolved'
+  deadline             DateTime
+  totalRevenue         Decimal   @default(0) @db.Decimal(10, 2)
+  creatorShare         Decimal   @default(0) @db.Decimal(10, 2)
+  clipperShare         Decimal   @default(0) @db.Decimal(10, 2)
+  platformShare        Decimal   @default(0) @db.Decimal(10, 2)
+  hederaTransactionId  String?
+  createdAt            DateTime  @default(now())
+  resolvedAt           DateTime?
+
+  detection            Detection @relation(fields: [detectionId], references: [id], onDelete: Cascade)
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@map("claims")
+}

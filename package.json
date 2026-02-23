@@ -1,0 +1,43 @@
+{
+  "name": "streamproof",
+  "version": "1.0.0",
+  "description": "StreamProof - YouTube content protection powered by Hedera",
+  "private": true,
+  "author": "Your Name",
+  "license": "MIT",
+  "workspaces": [
+    "backend",
+    "frontend",
+    "contracts"
+  ],
+  "scripts": {
+    "install:all": "npm install && cd backend && npm install && cd ../frontend && npm install && cd ../contracts && npm install",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "dev:workers": "cd backend && npm run worker:all",
+    "dev:all": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\" \"npm run dev:workers\"",
+    "build:backend": "cd backend && npm run build",
+    "build:frontend": "cd frontend && npm run build",
+    "build:contracts": "cd contracts && npm run compile",
+    "build:all": "npm run build:backend && npm run build:frontend && npm run build:contracts",
+    "prisma:migrate": "cd backend && npm run prisma:migrate",
+    "prisma:studio": "cd backend && npm run prisma:studio",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "lint": "npm run lint:backend && npm run lint:frontend",
+    "lint:backend": "cd backend && npm run lint",
+    "lint:frontend": "cd frontend && npm run lint",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,css,md,sol}\"",
+    "clean": "rm -rf backend/dist backend/node_modules frontend/.next frontend/node_modules contracts/artifacts contracts/cache contracts/node_modules"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "prettier": "^3.2.4"
+  },
+  "dependencies": {
+    "@hashgraph/hedera-wallet-connect": "^2.0.6",
+    "@hashgraph/sdk": "^2.80.0",
+    "axios": "^1.13.5",
+    "zustand": "^5.0.11"
+  }
+}
